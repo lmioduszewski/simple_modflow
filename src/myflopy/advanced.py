@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, cast
 
 import flopy
 
@@ -114,7 +114,9 @@ def _array_bc_spec(
     )
     if not cellwise:
         return spec
-    stamped = pin_metadata(context, certifies=cellwise) if ncpl is not None else {}
+    stamped: dict[str, Any] = (
+        pin_metadata(context, certifies=cellwise) if ncpl is not None else {}
+    )
     # A pin when there was a mesh to pin TO, and the weaker marker otherwise. Both say
     # the same thing -- these options address cells -- but only the pin can say WHICH
     # mesh, so an unpinnable one classifies `unverifiable` rather than `unchanged`
@@ -151,7 +153,7 @@ def _list_bc_spec(
 
     return PackageSpec(
         name,
-        _factory(getattr(flopy.mf6, _PACKAGE_EXPLORER_SPECS[package].flopy_class)),
+        _factory(getattr(flopy.mf6, cast(str, _PACKAGE_EXPLORER_SPECS[package].flopy_class))),
         _named_options(
             name,
             {

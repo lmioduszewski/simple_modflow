@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import os
 import subprocess
 import sys
@@ -28,6 +29,12 @@ except Exception:
     for dep_path in (PYEMU_PACKAGE, PYEMU_DEPS):
         if dep_path.exists() and str(dep_path) not in sys.path:
             sys.path.insert(0, str(dep_path))
+
+# The residual join reads PEST constraint tags through pyemu (`scoring.constraint_sides`),
+# which ships in the optional `pest` extra the fast-lane CI does not install.
+needs_pyemu = pytest.mark.skipif(
+    importlib.util.find_spec("pyemu") is None, reason="needs pyemu (the `pest` extra)"
+)
 
 from myflopy import viz  # noqa: E402
 from myflopy.modflow.calcs.calibration import CalibrationPlot  # noqa: E402
@@ -2266,6 +2273,7 @@ def _stub_ies_results(tmp_path, *, heads=True, zones=False, forecast=False,
     return _Stub()
 
 
+@needs_pyemu
 def test_obs_residuals_joins_pest_names_back_to_their_grid_locations(tmp_path):
     """The whole point: a bare obs name recovers where on the grid it lives.
 
@@ -2284,6 +2292,7 @@ def test_obs_residuals_joins_pest_names_back_to_their_grid_locations(tmp_path):
     assert list(frame["n"]) == [2, 2]
 
 
+@needs_pyemu
 def test_a_residual_is_simulated_minus_measured_not_the_other_way(tmp_path):
     """The sign convention is named, never inferred.
 
@@ -2301,6 +2310,7 @@ def test_a_residual_is_simulated_minus_measured_not_the_other_way(tmp_path):
     assert over["residual"] == pytest.approx(2.0)
 
 
+@needs_pyemu
 def test_an_absent_realization_is_refused_not_averaged(tmp_path):
     """It scored the ensemble MEAN in silence, in phi_contributions too (ledger 480)."""
 
@@ -2316,6 +2326,7 @@ def test_an_absent_realization_is_refused_not_averaged(tmp_path):
             score(realization="nope")
 
 
+@needs_pyemu
 def test_drn_zones_color_the_cells_they_cover(tmp_path):
     """A zone target has no point; it paints its snapshotted cell list."""
 
@@ -2326,6 +2337,7 @@ def test_drn_zones_color_the_cells_they_cover(tmp_path):
     assert frame.loc[0, "residual"] == pytest.approx(-6.0)
 
 
+@needs_pyemu
 def test_points_and_zones_read_on_one_scale(tmp_path):
     """A point and the cell under it must mean the same thing at the same color.
 
@@ -2347,6 +2359,7 @@ def test_points_and_zones_read_on_one_scale(tmp_path):
     assert markers.marker.showscale is False
 
 
+@needs_pyemu
 def test_a_heads_only_residual_map_still_shows_a_scale(tmp_path):
     """With no zones every cell is NaN, so the markers must carry the legend.
 
@@ -2363,6 +2376,7 @@ def test_a_heads_only_residual_map_still_shows_a_scale(tmp_path):
     assert np.isnan(np.asarray(cells.z, dtype=float)).all()
 
 
+@needs_pyemu
 def test_the_static_residual_map_draws_its_points_in_model_coordinates(tmp_path):
     """plot_mpl ignores Choro overlays entirely, so the points are drawn onto
     its axes directly -- in MODEL coordinates, not the lon/lat the Plotly path
@@ -2390,6 +2404,7 @@ def test_a_run_with_no_locatable_observations_says_so(tmp_path):
 # --- concentration on the residual map (ledger 105) --------------------------
 
 
+@needs_pyemu
 def test_concentration_targets_reach_the_residual_map(tmp_path):
     """Concentration is sampled at a point exactly as head is, so it belongs on
     the misfit map. Before ledger 105 the coordinates were computed by
@@ -2412,6 +2427,7 @@ def test_concentration_targets_reach_the_residual_map(tmp_path):
     assert len(markers.lon) == 1
 
 
+@needs_pyemu
 def test_a_family_that_declares_no_geometry_is_still_skipped(tmp_path):
     """Dispatch moved from kind to ``geometry``, and it must stay just as
     closed: lake and SFR sets snapshot a lake or reach NUMBER, and placing one
@@ -2427,6 +2443,7 @@ def test_a_family_that_declares_no_geometry_is_still_skipped(tmp_path):
     assert set(results.obs_residuals()["prefix"]) == {"hds"}
 
 
+@needs_pyemu
 def test_mixing_observation_kinds_on_one_color_scale_warns(tmp_path):
     """Heads are a length and concentration a mass per volume. On one shared
     diverging scale the bigger family sets the limit and the other renders
@@ -2595,6 +2612,7 @@ def test_a_posterior_spread_that_grew_reads_as_a_negative_reduction(tmp_path):
     assert frame.loc[1, "reduction"] == pytest.approx(0.5)   # spread halved
 
 
+@needs_pyemu
 def test_phantom_observations_never_reach_a_residual(tmp_path):
     """pyEMU makes one observation per simulated ROW, not per measured row.
 
@@ -2611,6 +2629,7 @@ def test_phantom_observations_never_reach_a_residual(tmp_path):
     assert list(padded["n"]) == [2, 2]  # not 6: the four phantoms are not data
 
 
+@needs_pyemu
 def test_a_snapshot_naming_its_observations_joins_on_the_name(tmp_path):
     """A target keyed ``1.0`` reaches pyEMU's ``per:1`` since ledger 340, and its
     snapshot names that observation. Joined on ``str(time)`` instead, "1.0" met
@@ -2625,6 +2644,7 @@ def test_a_snapshot_naming_its_observations_joins_on_the_name(tmp_path):
     assert list(named["residual"]) == pytest.approx(list(honest["residual"]))
 
 
+@needs_pyemu
 def test_forecasts_are_not_drawn_as_calibration_misfit(tmp_path):
     """`cal.forecast(...)` registers an ordinary observation set at weight 0.
 
@@ -2644,6 +2664,7 @@ def test_forecasts_are_not_drawn_as_calibration_misfit(tmp_path):
     assert cells.zmax == pytest.approx(2.0)  # not 100, the forecast's "residual"
 
 
+@needs_pyemu
 def test_a_duplicated_location_snapshot_does_not_multiply_the_markers(tmp_path):
     """Two rows for one name (duplicated source row, two screens) used to
     cross-join into n**2 rows against a single pyEMU observation."""
@@ -2657,6 +2678,7 @@ def test_a_duplicated_location_snapshot_does_not_multiply_the_markers(tmp_path):
     assert len(results.obs_residuals()) == 2
 
 
+@needs_pyemu
 def test_one_degenerate_zone_does_not_take_down_the_whole_frame(tmp_path):
     """A DRN zone that intersects no cells is snapshotted as an empty cell list,
     which round-trips through CSV as NaN. Parsing that unguarded raised, killing
@@ -2668,6 +2690,7 @@ def test_one_degenerate_zone_does_not_take_down_the_whole_frame(tmp_path):
     assert "obs_a" in set(frame["location"])  # the heads survived
 
 
+@needs_pyemu
 def test_the_shared_limit_is_set_by_whichever_half_is_larger(tmp_path):
     """Pins the UNION, not merely that the two traces agree with each other.
 
@@ -2685,6 +2708,7 @@ def test_the_shared_limit_is_set_by_whichever_half_is_larger(tmp_path):
     assert markers.marker.cmax == pytest.approx(12.0)
 
 
+@needs_pyemu
 def test_the_static_map_draws_points_on_the_map_axes_not_the_colorbar(tmp_path):
     """With zones present the figure has two axes, and only then can an
     axes[-1] slip put every observation onto the colorbar instead of the map."""
@@ -2702,6 +2726,7 @@ def test_the_static_map_draws_points_on_the_map_axes_not_the_colorbar(tmp_path):
     assert offsets.tolist() == [[0.5, 0.5], [1.5, 0.5]]
 
 
+@needs_pyemu
 def test_a_heads_only_static_map_still_has_a_color_key(tmp_path):
     """plot_mpl ignores Choro overlays, so the scattered points cannot carry a
     legend the way the Plotly markers do -- the cells' bar is the only key this
@@ -2713,6 +2738,7 @@ def test_a_heads_only_static_map_still_has_a_color_key(tmp_path):
     assert figure.axes[-1].get_ylim() == pytest.approx((-2.0, 2.0))
 
 
+@needs_pyemu
 def test_a_mixed_case_observation_name_still_joins(tmp_path):
     """The snapshot side is force-lowercased, so if a control file ever carries
     mixed-case `usecol` values the inner merge would drop EVERY row -- returning
@@ -3221,6 +3247,7 @@ def test_the_review_reads_backends_through_the_one_resolver():
         _normalize_backend("sns")
 
 
+@needs_pyemu
 def test_residual_markers_take_the_cells_scale(tmp_path):
     figure = _stub_ies_results(tmp_path, heads=True, zones=True).plot_obs_residuals(
         colorscale="Viridis", zmin=-5.0, zmax=5.0)

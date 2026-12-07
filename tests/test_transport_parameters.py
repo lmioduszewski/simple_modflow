@@ -16,7 +16,6 @@ import sys
 import numpy as np
 import pandas as pd
 import pytest
-from pyemu.pst.pst_utils import write_to_template
 
 from myflopy.modflow.mf6.canonical_example import CanonicalModelConfig
 from myflopy.modflow.mf6.canonical_transport import (
@@ -248,6 +247,10 @@ def test_a_porosity_calibration_builds_and_the_multiplier_reaches_the_model(tmp_
     -- porosity is only worth estimating because it does.
     """
 
+    # pyemu ships in the optional `pest` extra; the fast-lane CI installs only
+    # `dev`, so a top-level import would break collection of the whole file.
+    pst_utils = pytest.importorskip("pyemu.pst.pst_utils")
+
     demo = build_canonical_transport_calibration_demo(
         tmp_path / "model", config=CanonicalModelConfig.testing()
     )
@@ -282,7 +285,7 @@ def test_a_porosity_calibration_builds_and_the_multiplier_reaches_the_model(tmp_
     parameters = pst.parameter_data
     parameters.loc[parameters.index[parameters["pargp"] == "porosity"], "parval1"] = 1.6
     for tpl, inp in zip(pst.template_files, pst.input_files, strict=False):
-        write_to_template(parameters["parval1"], str(template / tpl), str(template / inp))
+        pst_utils.write_to_template(parameters["parval1"], str(template / tpl), str(template / inp))
     subprocess.run(
         [sys.executable, "forward_run.py"],
         cwd=template, check=True, capture_output=True, text=True,

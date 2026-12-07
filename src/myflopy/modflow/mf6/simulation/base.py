@@ -262,7 +262,7 @@ class SimulationBase:
 
     #: The root of the project this model's run belongs to, recorded by
     #: ``Run.model``; ``None`` for a model outside any project.
-    _project_root = None
+    _project_root: Path | None = None
     #: This model's areas when no LIVE project holds them (see :attr:`aoi`).
     _session_aoi = None
 

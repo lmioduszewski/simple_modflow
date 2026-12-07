@@ -14,7 +14,6 @@ import sys
 
 import numpy as np
 import pytest
-from pyemu.pst.pst_utils import write_to_template
 
 from myflopy.modflow.mf6.canonical_calibration import build_canonical_calibration_demo
 from myflopy.modflow.mf6.canonical_example import CanonicalModelConfig
@@ -89,6 +88,10 @@ def test_the_uzf_multiplier_scales_vks_and_nothing_else(tmp_path):
     """`use_col` off by one would scale `surfdep` or `thtr` instead — a model
     that still runs and still calibrates, against the wrong property."""
 
+    # pyemu ships in the optional `pest` extra; the fast-lane CI installs only
+    # `dev`, so a top-level import would break collection of the whole file.
+    pst_utils = pytest.importorskip("pyemu.pst.pst_utils")
+
     demo = build_canonical_calibration_demo(
         tmp_path / "model", config=CanonicalModelConfig.testing(), n_head_wells=4
     )
@@ -113,7 +116,7 @@ def test_the_uzf_multiplier_scales_vks_and_nothing_else(tmp_path):
     selected = parameters.index[parameters["pargp"].str.startswith("uzfvks")]
     parameters.loc[selected, "parval1"] = 2.0
     for tpl, inp in zip(pst.template_files, pst.input_files, strict=False):
-        write_to_template(parameters["parval1"], str(template / tpl), str(template / inp))
+        pst_utils.write_to_template(parameters["parval1"], str(template / tpl), str(template / inp))
     subprocess.run([sys.executable, "forward_run.py"], cwd=template,
                    check=True, capture_output=True, text=True)
 

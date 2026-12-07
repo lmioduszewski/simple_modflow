@@ -13,6 +13,9 @@ longitude, and `h` pixels span `h / (512 * 2**z)` of the Web Mercator height.
 
 from __future__ import annotations
 
+import sys
+from types import ModuleType
+
 import numpy as np
 import pytest
 
@@ -176,10 +179,14 @@ def test_an_export_restores_the_screen_centre_and_keeps_a_view_the_caller_set(
     assert (figure.layout.map.center.lat, figure.layout.map.zoom) == (45.0, 9.0)
 
 
-def test_save_restores_a_centre_it_moved_for_the_export(tmp_path):
+def test_save_restores_a_centre_it_moved_for_the_export(tmp_path, monkeypatch):
     """`layout.map.center` is a live object `update_layout` mutates in place; the
     restore held it, and wrote the EXPORT centre back (ledger 311). Pinned on a
     stub whose export centre differs, since a map's own never does."""
+
+    # `write_image` is stubbed below, so kaleido itself is never used; only `save`'s
+    # presence check needs to pass, which it cannot where kaleido is not installed.
+    monkeypatch.setitem(sys.modules, "kaleido", sys.modules.get("kaleido") or ModuleType("kaleido"))
 
     class Stub(viz.Picture):
         def __init__(self):
