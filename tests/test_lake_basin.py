@@ -388,7 +388,7 @@ def test_the_walkers_find_the_basins_footprint(archive):
     _gis, _boundary, pond = archive
     bed = mf.Basin(pond, "max_depth", water_surface=100.0)
     stack = _stack().excavate(bottom=bed, within=mf.Area(shp.box(0, 0, 1, 1)), name="p")
-    assert {p.split("/")[-1] for p in source_paths(mf.disv(stack).inputs)} == {"pond.gpkg"}
+    assert {pathlib.Path(p).name for p in source_paths(mf.disv(stack).inputs)} == {"pond.gpkg"}
 
 
 def test_a_bundled_basin_project_rebuilds_with_its_sources_deleted(tmp_path, archive):
@@ -396,7 +396,7 @@ def test_a_bundled_basin_project_rebuilds_with_its_sources_deleted(tmp_path, arc
     project = _project(tmp_path, pond, boundary)
     before = project.prepare_run("before", "s").built.built_model("m").model.get_package("disv")
     report = project.save(bundle_sources=True)
-    assert "pond.gpkg" in {str(source).split("/")[-1] for source, _ in report.bundled}
+    assert "pond.gpkg" in {pathlib.Path(source).name for source, _ in report.bundled}
     shutil.rmtree(gis)
     after = Project.load(tmp_path / "proj").prepare_run("after", "s")
     disv = after.built.built_model("m").model.get_package("disv")

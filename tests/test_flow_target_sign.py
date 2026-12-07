@@ -39,7 +39,7 @@ from flopy.utils import CellBudgetFile
 
 import myflopy as mf
 from myflopy.modflow.mf6.canonical import irregular_voronoi_grid
-from myflopy.modflow.mf6.pest.forward_run import write_named_series_targets
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly, write_named_series_targets
 
 NPER, NSTP, PERLEN = 3, 3, 10.0
 REACHES = [13, 14, 15, 16]  # one interior row, west to east
@@ -122,7 +122,7 @@ def toy(tmp_path_factory):
 def _at_period_ends(model, csv: str) -> pd.DataFrame:
     """MF6's observation file at t = 10, 20, 30 -- found by time -- to the last digit."""
 
-    raw = pd.read_csv(Path(model.workspace) / csv, float_precision="round_trip")
+    raw = read_csv_exactly(Path(model.workspace) / csv)
     assert len(raw) == NPER * NSTP
     rows = [int(np.flatnonzero(np.isclose(raw["time"], PERLEN * (per + 1), rtol=1e-9))[0])
             for per in range(NPER)]

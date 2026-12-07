@@ -29,10 +29,12 @@ package's own ``write``, which every write path reaches. What these tests pin:
 from __future__ import annotations
 
 import contextlib
+import inspect
 import io
 import os
 import pathlib
 import stat
+import sys
 import warnings
 
 import flopy
@@ -195,12 +197,15 @@ def test_a_loaded_run_keeps_it_through_myflopy_and_loses_it_through_bare_flopy(p
     loaded = mf.load_mf6_run(workspace)
     loaded.load_all()
     assert isinstance(loaded.sim.get_model("m").get_package("lak"), ModflowGwflakImplicit)
-    # A bare FloPy load keeps nothing -- the documented limit (ledger 326).
+    # A bare FloPy load keeps nothing -- the documented limit (ledger 326) -- on a
+    # FloPy that cannot write IMPLICIT; one whose LAK class takes ``implicit`` (3.12)
+    # reads and writes it itself (ledger 616).
     bare = flopy.mf6.MFSimulation.load(sim_ws=str(workspace), verbosity_level=0)
     assert type(bare.get_model("m").get_package("lak")) is flopy.mf6.ModflowGwflak
     bare.set_sim_path(str(tmp_path / "bare"))
     bare.write_simulation(silent=True)
-    assert "IMPLICIT" not in (tmp_path / "bare" / "m.lak").read_text().upper()
+    flopy_writes_it = "implicit" in inspect.signature(flopy.mf6.ModflowGwflak).parameters
+    assert _count(tmp_path / "bare" / "m.lak") == (1 if flopy_writes_it else 0)
 
 
 def test_defining_the_subclass_leaves_flopys_loader_alone(pit, tmp_path):
@@ -448,16 +453,36 @@ def _fake_mf6(root: pathlib.Path, *, version="mf6: 6.6.2") -> tuple[pathlib.Path
     """An executable that answers --version and refuses IMPLICIT the way an old MF6 would."""
 
     counter = root / "probes.txt"
-    exe = root / "old_mf6"
-    exe.write_text(
-        "#!/bin/sh\n"
-        f'if [ "$1" = "--version" ]; then echo "{version}"; exit 0; fi\n'
-        f'echo run >> "{counter}"\n'
-        'printf "ERROR REPORT:\\n  1. UNKNOWN LAK OPTION: IMPLICIT\\n" > mfsim.lst\n'
-        'echo "ERROR REPORT:"; echo "  1. UNKNOWN LAK OPTION: IMPLICIT"\n'
-        "exit 1\n"
+    if os.name != "nt":
+        exe = root / "old_mf6"
+        exe.write_text(
+            "#!/bin/sh\n"
+            f'if [ "$1" = "--version" ]; then echo "{version}"; exit 0; fi\n'
+            f'echo run >> "{counter}"\n'
+            'printf "ERROR REPORT:\\n  1. UNKNOWN LAK OPTION: IMPLICIT\\n" > mfsim.lst\n'
+            'echo "ERROR REPORT:"; echo "  1. UNKNOWN LAK OPTION: IMPLICIT"\n'
+            "exit 1\n"
+        )
+        exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+        return exe, counter
+    # Windows runs no shebang script: the same behaviour in Python, behind a .cmd
+    # launcher, which CreateProcess (subprocess and FloPy alike) starts by its path.
+    script = root / "old_mf6.py"
+    script.write_text(
+        "import sys\n"
+        "if sys.argv[1:] == ['--version']:\n"
+        f"    print({version!r})\n"
+        "    sys.exit(0)\n"
+        f"with open({str(counter)!r}, 'a') as handle:\n"
+        "    handle.write('run\\n')\n"
+        "report = 'ERROR REPORT:\\n  1. UNKNOWN LAK OPTION: IMPLICIT\\n'\n"
+        "with open('mfsim.lst', 'w') as handle:\n"
+        "    handle.write(report)\n"
+        "print(report, end='')\n"
+        "sys.exit(1)\n"
     )
-    exe.chmod(exe.stat().st_mode | stat.S_IEXEC)
+    exe = root / "old_mf6.cmd"
+    exe.write_text(f'@"{sys.executable}" "{script}" %*\r\n@exit /b %ERRORLEVEL%\r\n')
     return exe, counter
 
 

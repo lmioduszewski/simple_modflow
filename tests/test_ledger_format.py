@@ -53,14 +53,14 @@ TITLE_LINES = 4
 def ledger():
     """Every ledger entry as ``(number, title, date, resolved, line)``."""
 
-    return _entries(LEDGER.read_text().splitlines())
+    return _entries(LEDGER.read_text(encoding="utf-8").splitlines())
 
 
 def test_every_entry_opens_with_a_bold_title(ledger):
     """A numbered line at column 0 is an entry, and every entry titles itself."""
 
     numbered = [
-        line for line in LEDGER.read_text().splitlines() if re.match(r"^\d+\. ", line)
+        line for line in LEDGER.read_text(encoding="utf-8").splitlines() if re.match(r"^\d+\. ", line)
     ]
     assert len(numbered) == len(ledger), (
         "a numbered line at column 0 that is not a bold or struck-through entry -- "
@@ -78,7 +78,7 @@ def test_every_entry_closes_its_bold_title():
     (ledger 265). Bound it: a title closes within its own opening lines.
     """
 
-    lines = LEDGER.read_text().splitlines()
+    lines = LEDGER.read_text(encoding="utf-8").splitlines()
     unclosed = []
     for index, line in enumerate(lines):
         match = re.match(r"^\d+\. (~~)?\*\*", line)
@@ -163,12 +163,12 @@ def _cited() -> dict[int, list[str]]:
         if path.suffix not in SEARCHED or not path.is_file():
             continue
         try:
-            text = path.read_text(errors="ignore")
+            text = path.read_text(encoding="utf-8", errors="ignore")
         except OSError:  # pragma: no cover - unreadable file in a working tree
             continue
         for match in CITATION.finditer(text):
             for number in NUMBER.findall(match.group(0)):
-                found.setdefault(int(number), []).append(str(path.relative_to(ROOT)))
+                found.setdefault(int(number), []).append(path.relative_to(ROOT).as_posix())
     return found
 
 

@@ -289,6 +289,13 @@ def _to_wgs84(frame: gpd.GeoDataFrame, spec: Feature, grid_crs, name: str) -> gp
             f"features layer {name!r} already declares CRS {frame.crs.to_string()}; "
             f"drop crs= or reproject the source instead of overriding it with {spec.crs!r}."
         )
+    if int(shp.get_num_coordinates(frame.geometry.to_numpy()).sum()) == 1:
+        # ONE coordinate in the whole layer (a single well): geopandas hands pyproj
+        # length-1 arrays, which pyproj first tries as a POINT -- ``float()`` of a
+        # 1-element array, a NumPy ``DeprecationWarning`` raised inside pyproj on
+        # every such map (ledger 616). The same coordinate twice takes pyproj's array
+        # path and moves to the same place; the copy is dropped.
+        return pd.concat([frame, frame]).to_crs(epsg=4326).iloc[:1]
     return frame.to_crs(epsg=4326)
 
 

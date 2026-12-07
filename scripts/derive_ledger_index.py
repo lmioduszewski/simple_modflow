@@ -143,7 +143,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="report drift without writing")
     args = parser.parse_args()
 
-    current = LEDGER.read_text()
+    current = LEDGER.read_text(encoding="utf-8")
     updated = rewrite(current)
     if current == updated:
         print(f"ledger index is current ({len({n for n, *_ in entries(current.splitlines())})} entries)")
@@ -151,7 +151,7 @@ def main() -> int:
     if args.check:
         print("the ledger index is stale; run `python scripts/derive_ledger_index.py`")
         return 1
-    LEDGER.write_text(updated)
+    LEDGER.write_text(updated, encoding="utf-8")
     print(f"wrote the ledger index ({len({n for n, *_ in entries(updated.splitlines())})} entries)")
     return 0
 

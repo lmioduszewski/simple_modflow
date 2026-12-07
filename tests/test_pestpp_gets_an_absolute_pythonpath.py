@@ -102,7 +102,8 @@ def test_a_relative_entry_the_working_directory_has_left_is_refused(
 
 
 def test_an_absolute_or_absent_pythonpath_is_handed_on_as_it_is(monkeypatch, tmp_path):
-    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(SRC), "/opt/abs"]))
-    assert pythonpath_for_children() == os.pathsep.join([str(SRC), "/opt/abs"])
+    absolute = os.path.abspath(os.path.join(os.sep, "opt", "abs"))  # a drive on Windows
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(SRC), absolute]))
+    assert pythonpath_for_children() == os.pathsep.join([str(SRC), absolute])
     monkeypatch.delenv("PYTHONPATH")
     assert pythonpath_for_children() is None

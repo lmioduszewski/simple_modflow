@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from html import escape
 from importlib import import_module
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 import flopy
 from flopy.mf6.data.mfdata import MFTransient
@@ -1515,12 +1515,12 @@ def _simulation_fingerprint(simulation: Any) -> dict[str, str]:
     # Quiet while sizes are filled: FloPy prints each MAXBOUND it changes otherwise,
     # which `write_simulation(silent=True)` suppresses the same way.
     saved = getattr(simulation_data, "verbosity_level", None)
-    if saved is not None:
+    if saved is not None and simulation_data is not None:
         simulation_data.verbosity_level = flopy.mf6.mfbase.VerbosityLevel.quiet
     try:
         return _package_digests(packages)
     finally:
-        if saved is not None:
+        if saved is not None and simulation_data is not None:
             simulation_data.verbosity_level = saved
 
 
@@ -1937,11 +1937,12 @@ def _simulation_differences(
         ]
     for mine_model, their_model in zip(ours.models, theirs.models, strict=True):
         name = mine_model.name
-        labels = tuple(_package_entry_label(entry) for entry in mine_model.packages)
-        then = tuple(_package_entry_label(entry) for entry in their_model.packages)
-        if labels != then:
+        model_labels = tuple(_package_entry_label(entry) for entry in mine_model.packages)
+        model_then = tuple(_package_entry_label(entry) for entry in their_model.packages)
+        if model_labels != model_then:
             problems.append(
-                f"model {name!r} carries {list(labels)} where {other} carried {list(then)}"
+                f"model {name!r} carries {list(model_labels)} where {other} "
+                f"carried {list(model_then)}"
             )
             continue
         left_out = (skip or {}).get(name, set())
@@ -2090,7 +2091,7 @@ class Run:
     # What each library package MEANT when this run was prepared. The manifest
     # records package KEYS, so without this, editing 'npf/base' afterwards leaves
     # every run claiming to have used it -- true of the key, false of the model.
-    package_digests: dict[str, str] | None = field(default=None, repr=False)
+    package_digests: dict[str, str | None] | None = field(default=None, repr=False)
     # Where this run's OWN copy of each of those packages lives, relative to the
     # run folder (``_library/packages/...``). A rebuild resolves ``mf.ref`` from
     # these first, so editing the library later does not change what the run
@@ -2477,7 +2478,7 @@ class Run:
             )
             for entry, package in pairs:
                 how, why = verdicts.get(
-                    getattr(package, "name", None), ("unchanged", "names no cells")
+                    cast(str, getattr(package, "name", None)), ("unchanged", "names no cells")
                 )
                 row: dict[str, Any] = {
                     "model": model.name,
@@ -3636,14 +3637,14 @@ class Run:
                 project.name, mesh_key,
             )
         replaced = clashes
-        same = set(identical)
+        unchanged = set(identical)
         for key in keys:
-            if ("package", library_keys[key]) not in same:
+            if ("package", library_keys[key]) not in unchanged:
                 project.add_package(library_keys[key], copies[key], overwrite=True)
         for key, mesh in meshes.items():
-            if ("grid", key) not in same:
+            if ("grid", key) not in unchanged:
                 project.add_grid(key, mesh, overwrite=True)
-        if ("simulation", name) not in same:
+        if ("simulation", name) not in unchanged:
             project.add_simulation(imported, overwrite=True)
         return LibraryReport(
             run=self.name,
@@ -4349,7 +4350,8 @@ class Project:
         import pandas as pd
 
         rows: list[dict[str, Any]] = []
-        for library in (self.packages, self.grids, self.simulations, self.aoi):
+        libraries: tuple[Any, ...] = (self.packages, self.grids, self.simulations, self.aoi)
+        for library in libraries:
             for key in library.names():
                 row = library._row(key, library[key])
                 identity = row.get("key") or row.get("name")
@@ -4498,7 +4500,7 @@ class Project:
             name=name,
             workspace=workspace,
             spec=spec,
-            executable=executable,
+            executable=executable_name(executable, where=f"Run {name!r}"),
             metadata={} if metadata is None else dict(metadata),
             build_context=self._build_context(workspace),
             package_digests=self._package_digests(spec),
@@ -4701,7 +4703,7 @@ class Project:
             runs.append(run)
         return runs
 
-    def _package_digests(self, spec: SimulationSpec) -> dict[str, str]:
+    def _package_digests(self, spec: SimulationSpec) -> dict[str, str | None]:
         """Fingerprint what each LIBRARY package meant for this simulation.
 
         Only ``mf.ref`` entries are recorded. A package written inline is baked

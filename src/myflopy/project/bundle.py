@@ -244,10 +244,10 @@ class _Bundler:
                     )
                     shutil.copy2(companion, beside)
                     self.copied.append(
-                        {"from": str(companion), "to": str(beside.relative_to(self.root))}
+                        {"from": str(companion), "to": beside.relative_to(self.root).as_posix()}
                     )
             self.copied.append(
-                {"from": str(source), "to": str(destination.relative_to(self.root))}
+                {"from": str(source), "to": destination.relative_to(self.root).as_posix()}
             )
         return destination.relative_to(self.root).as_posix()
 

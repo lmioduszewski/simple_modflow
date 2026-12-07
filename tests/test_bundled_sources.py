@@ -84,7 +84,7 @@ def test_the_stored_path_becomes_project_relative(tmp_path):
     project.save(bundle_sources=True)
 
     boundary = project.grids["coarse"].boundary
-    assert str(boundary.path) == "inputs/domain.gpkg"
+    assert boundary.path.as_posix() == "inputs/domain.gpkg"
     assert boundary.external is False        # it lives inside the project now
 
 
@@ -107,7 +107,7 @@ def test_an_inline_grid_on_a_model_is_bundled_too(tmp_path):
     project.save(bundle_sources=True)
 
     stored = project.simulations["rel"].models[0].grid.boundary.path
-    assert str(stored) == "inputs/domain.gpkg"
+    assert Path(stored).as_posix() == "inputs/domain.gpkg"
 
 
 def test_the_registry_is_repointed_so_a_later_save_cannot_undo_it(tmp_path):
@@ -121,7 +121,7 @@ def test_the_registry_is_repointed_so_a_later_save_cannot_undo_it(tmp_path):
     project.save()                                  # no flag this time
 
     shutil.rmtree(tmp_path / "elsewhere")
-    assert str(Project.load(root).grids["coarse"].boundary.path) == "inputs/domain.gpkg"
+    assert Project.load(root).grids["coarse"].boundary.path.as_posix() == "inputs/domain.gpkg"
 
 
 def test_two_sources_with_one_basename_do_not_collide(tmp_path):
@@ -184,7 +184,7 @@ def test_a_directory_source_is_copied_whole(tmp_path):
     bundled, report = bundle_grid_sources(
         spec, root=tmp_path / "proj", inputs_dir=tmp_path / "proj" / "inputs"
     )
-    assert str(bundled.boundary.path) == "inputs/data.gdb"
+    assert bundled.boundary.path.as_posix() == "inputs/data.gdb"
     assert (tmp_path / "proj" / "inputs" / "data.gdb" / "a00000001.gdbtable").exists()
     assert len(report["copied"]) == 1
 

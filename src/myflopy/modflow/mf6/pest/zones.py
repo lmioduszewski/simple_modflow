@@ -270,6 +270,7 @@ def _majority_sample(raster_path: Path, model, *, nodata_zone: int) -> np.ndarra
     """
 
     import rasterio
+    from affine import Affine
     from rasterio.errors import WindowError
     from rasterio.features import rasterize
     from rasterio.windows import Window, from_bounds
@@ -298,6 +299,11 @@ def _majority_sample(raster_path: Path, model, *, nodata_zone: int) -> np.ndarra
                 window = None
         if window is not None and window.width >= 1 and window.height >= 1:
             band = src.read(1, window=window)
+            # The window's own transform, composed here rather than by
+            # ``src.window_transform``: rasterio 1.4.3 (the last for Python 3.10) builds it
+            # as ``transform * (col, row)``, which affine 3 deprecates -- a warning on every
+            # windowed sample (ledger 616). Affine-by-Affine is the same matrix either way.
+            window_transform = src.transform * Affine.translation(window.col_off, window.row_off)
             labels = rasterize(
                 (
                     (geom, index + 1)
@@ -305,7 +311,7 @@ def _majority_sample(raster_path: Path, model, *, nodata_zone: int) -> np.ndarra
                     if geom is not None and not geom.is_empty
                 ),
                 out_shape=band.shape,
-                transform=src.window_transform(window),
+                transform=window_transform,
                 fill=0,
                 dtype="int32",
             )

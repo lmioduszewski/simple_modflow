@@ -4418,11 +4418,11 @@ def _check_grid_option_keys(
             f"Accepted {label} keys: {', '.join(sorted(accepted))}."
         )
     for group in _GRID_OPTION_ALIASES:
-        given = [name for name in group if name in options]
-        if len(given) > 1:
+        spelled = [name for name in group if name in options]
+        if len(spelled) > 1:
             raise TypeError(
-                f"{where}: options give {' and '.join(map(repr, given))}, which are "
-                f"spellings of ONE option ({group[0]!r}); only {given[0]!r} was ever "
+                f"{where}: options give {' and '.join(map(repr, spelled))}, which are "
+                f"spellings of ONE option ({group[0]!r}); only {spelled[0]!r} was ever "
                 "read. Give one."
             )
 
@@ -5704,6 +5704,8 @@ class ModelSpec:
         # mesh-independent is neither carried nor stamped (ledger 610).
         free_names = _grid_free_names(pairs, free)
         if remap:
+            # `_remap_choices` resolved both to strings under `remap=True`.
+            assert rule is not None and uncovered is not None
             relazified = self._remap_onto(
                 relazified, grid, old_grid=old, rule=rule, uncovered=uncovered,
                 grid_free=free_names, library=library,
@@ -5719,10 +5721,11 @@ class ModelSpec:
             # `grid_free` is honoured inside `package_move`, which answers
             # "unchanged" for a named package -- so testing it again here was dead
             # code that read as load-bearing. Mutation found it.
+            name = getattr(package, "name", None)
             unverifiable = (
                 pin is not None
-                and verdicts.get(getattr(package, "name", None), ("", ""))[0]
-                == "unverifiable"
+                and name is not None
+                and verdicts.get(name, ("", ""))[0] == "unverifiable"
                 # A VOIDED package is already refused by its own complaint, which names
                 # the mesh the edit invalidated. Stamping it too made `with_grid` list
                 # the same package twice with two different explanations -- measured on
@@ -5749,7 +5752,10 @@ class ModelSpec:
                 package = replace(
                     package, metadata={**metadata, INLINED_FROM_REF: entry.key}
                 )
-            moved_entries.append(_move_stamped(package, pin) if unverifiable else package)
+            # `unverifiable` already implies a pin; restated so the checker sees it.
+            moved_entries.append(
+                _move_stamped(package, pin) if unverifiable and pin is not None else package
+            )
         # The recorded fingerprint describes the OLD mesh too, and goes with it: `grid=`
         # is the declaration now, and a save records the pin of `context.grid` only, so
         # a kept one would outlive the move and be read as this model's mesh.
@@ -6048,7 +6054,7 @@ class ModelSpec:
         model = builder(simulation, modelname=self.name, **self.options)
         model.myflopy_context = context
         packages = _anchored_packages(self.resolved_packages(build_context), build_context)
-        built_packages = {}
+        built_packages: dict[str, Any] = {}
         for package in packages:
             # A cellid of another form than the built discretization's -- a DISV pair on
             # a DIS, a DIS triple on a DISV -- is refused by name (ledger 469).

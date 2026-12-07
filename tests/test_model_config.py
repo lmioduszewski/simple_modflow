@@ -320,6 +320,6 @@ def test_no_module_but_period_end_reads_the_tdis_period_block():
 
     src = Path(__file__).resolve().parents[1] / "src" / "myflopy"
     readers = sorted(
-        str(path.relative_to(src)) for path in src.rglob("*.py") if reads_tdis_perioddata(path)
+        path.relative_to(src).as_posix() for path in src.rglob("*.py") if reads_tdis_perioddata(path)
     )
     assert readers == ["modflow/mf6/period_end.py"], readers

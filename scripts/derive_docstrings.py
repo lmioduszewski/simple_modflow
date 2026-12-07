@@ -101,7 +101,7 @@ def source_targets() -> set[tuple[str, str]]:
         if "_vendor" in path.parts:
             continue
         try:
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(path.read_text(encoding="utf-8"))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -218,7 +218,7 @@ def main() -> int:
         method = getattr(module, cls_name).__dict__[verb]
         text = inspect.cleandoc(method.__doc__ or "")
         path = pathlib.Path(inspect.getsourcefile(getattr(module, cls_name)))
-        source = path.read_text()
+        source = path.read_text(encoding="utf-8")
         start, end, indent = _docstring_span(source, cls_name, verb)
         lines = source.splitlines()
         replacement = _literal(text, indent)
@@ -226,16 +226,16 @@ def main() -> int:
             continue
         stale.append(f"{path.relative_to(REPO)}::{cls_name}.{verb}")
         if not args.check:
-            path.write_text("\n".join(lines[:start] + replacement + lines[end:]) + "\n")
+            path.write_text("\n".join(lines[:start] + replacement + lines[end:]) + "\n", encoding="utf-8")
             written += 1
 
     import json
 
     ledger = json.dumps(shadow_ledger(), indent=1, sort_keys=True) + "\n"
-    ledger_stale = not SHADOWS.exists() or SHADOWS.read_text() != ledger
+    ledger_stale = not SHADOWS.exists() or SHADOWS.read_text(encoding="utf-8") != ledger
     if ledger_stale and not args.check:
         SHADOWS.parent.mkdir(parents=True, exist_ok=True)
-        SHADOWS.write_text(ledger)
+        SHADOWS.write_text(ledger, encoding="utf-8")
 
     if args.check:
         if ledger_stale:

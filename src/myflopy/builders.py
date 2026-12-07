@@ -468,10 +468,10 @@ def build_gwf_prt_exchange(simulation, models: tuple[Any, ...], **options):
 # A dispatching builder lists every kind it may construct; the accepted set is
 # their union, because the model's kind is not known until build time.
 
-build_ims.mf6_targets = (flopy.mf6.ModflowIms,)
-build_ems.mf6_targets = (flopy.mf6.ModflowEms,)
-build_ic.mf6_targets = tuple(_IC_CLASSES.values())
-build_oc.mf6_targets = tuple(_OC_CLASSES.values())
-build_disv.mf6_targets = tuple(_DISV_CLASSES.values())
-build_dis.mf6_targets = tuple(_DIS_CLASSES.values())
-build_disu.mf6_targets = tuple(_DISU_CLASSES.values())
+build_ims.mf6_targets = (flopy.mf6.ModflowIms,)  # type: ignore[attr-defined]
+build_ems.mf6_targets = (flopy.mf6.ModflowEms,)  # type: ignore[attr-defined]
+build_ic.mf6_targets = tuple(_IC_CLASSES.values())  # type: ignore[attr-defined]
+build_oc.mf6_targets = tuple(_OC_CLASSES.values())  # type: ignore[attr-defined]
+build_disv.mf6_targets = tuple(_DISV_CLASSES.values())  # type: ignore[attr-defined]
+build_dis.mf6_targets = tuple(_DIS_CLASSES.values())  # type: ignore[attr-defined]
+build_disu.mf6_targets = tuple(_DISU_CLASSES.values())  # type: ignore[attr-defined]

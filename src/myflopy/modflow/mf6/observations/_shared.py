@@ -31,6 +31,27 @@ from myflopy.modflow.mf6.period_end import (
 
 logger = get_logger(__name__)
 
+
+def _round_trip_options():
+    """``pandas.read_csv`` keywords that parse every float exactly (ledger 616).
+
+    pandas 3.1 parses round-trip by default and deprecates ``float_precision=``
+    (a ``Pandas4Warning``); earlier versions, 3.0 included, need it asked for. The
+    same rule as ``pest.forward_run._round_trip_options``, restated here because the
+    observation targets sit below the PEST package.
+
+    Returns
+    -------
+    dict
+        ``{}`` on pandas 3.1 or later, else ``{"float_precision": "round_trip"}``.
+    """
+
+    major, minor = (int(part) for part in pd.__version__.split(".")[:2])
+    if (major, minor) >= (3, 1):
+        return {}
+    return {"float_precision": "round_trip"}
+
+
 #: How far apart two copies of ONE value may sit and still be the same number,
 #: relative to the value (floored at 1). The rows a feature-valued table repeats
 #: for each connected cell are bit-identical in every table measured, so this only
@@ -813,7 +834,7 @@ def _observation_output_table(path: Path, *, owner: str) -> tuple[list[str], pd.
             # and pandas' default fast parser read 4 of the 27 DRN values of ledger
             # 346's toy one unit in the last place off -- the observation route and the
             # budget file then disagreed about a number MF6 wrote once.
-            frame = pd.read_csv(path, header=None, skiprows=1, float_precision="round_trip")
+            frame = pd.read_csv(path, header=None, skiprows=1, **_round_trip_options())
         except pd.errors.EmptyDataError:
             frame = pd.DataFrame(columns=range(len(header)))
         return header, frame

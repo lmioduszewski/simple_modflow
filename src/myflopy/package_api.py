@@ -13,7 +13,7 @@ import functools
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace as _replace
 from pathlib import Path
-from typing import Any, ClassVar
+from typing import Any, ClassVar, cast
 
 import flopy
 import geopandas as gpd
@@ -853,6 +853,9 @@ def _lazy_resolution_context(
         if top is not None and botm is not None:
             surfaces = {"top": top.array, "botm": botm.array}
 
+    # A model declared with no context at all is accepted here (ledger 284).
+    if context is None:
+        context = ModelContext()
     return _replace(context, domain=domain, surfaces=surfaces)
 
 
@@ -1232,7 +1235,7 @@ def _lazy_areal_factory(package: str):
     hashes by identity, so a fresh one per declaration would leak a cache entry a call.
     """
 
-    flopy_class = getattr(flopy.mf6, _PACKAGE_EXPLORER_SPECS[package].flopy_class)
+    flopy_class = getattr(flopy.mf6, cast(str, _PACKAGE_EXPLORER_SPECS[package].flopy_class))
     # ONE bound arg and NO keywords. Carrying the package name as a keyword instead
     # measured a MOVED DIGEST across `to_dict`/`from_dict`: `package_digest` pickles
     # `name` and the builder reference into one payload, a declared spec has the same
@@ -1355,7 +1358,7 @@ def _layered_factors(value: Any) -> list:
     """Every RasterValues/Polygons a recipe declaration names, products opened."""
 
     items = value if isinstance(value, (list, tuple)) else [value]
-    found = []
+    found: list[Any] = []
     for item in items:
         if isinstance(item, ArrayProduct):
             found.extend(factor for factor in item.factors if _is_recipe(factor))
@@ -1606,7 +1609,7 @@ def _lazy_factory(package: str):
     fresh partial per declaration would add a permanent cache entry per call.
     """
 
-    flopy_class = getattr(flopy.mf6, _PACKAGE_EXPLORER_SPECS[package].flopy_class)
+    flopy_class = getattr(flopy.mf6, cast(str, _PACKAGE_EXPLORER_SPECS[package].flopy_class))
     return functools.partial(_build_lazy_list_bc, flopy_class)
 
 
@@ -2479,7 +2482,7 @@ class _ExchangeHelper:
             Pass it to ``mf.simulation(..., exchanges=[...])``.
         """
 
-        pair = tuple(_exchange_kind(model, "mf.exchange") for model in (source, target))
+        pair = (_exchange_kind(source, "mf.exchange"), _exchange_kind(target, "mf.exchange"))
         models = (source, target)
         if pair[1] == "gwf" and pair[0] != "gwf":
             pair, models = pair[::-1], models[::-1]
@@ -2731,7 +2734,7 @@ def _build_lazy_disv(model, *, layer_stack, build_kwargs, disv_name="disv", **op
 # `mf.disv(stack, ...)` was accepted at the call and surfaced from inside FloPy at
 # build. It also makes the builder's SCOPE decidable, so a lazy DISV handed to
 # `mf.simulation(packages=[...])` is refused at the call like any other model package.
-_build_lazy_disv.mf6_targets = build_disv.mf6_targets
+_build_lazy_disv.mf6_targets = build_disv.mf6_targets  # type: ignore[attr-defined]
 
 
 _DISV_BUILD_DEFAULTS = {
@@ -8023,7 +8026,7 @@ class _HFBPackage:
             crossed = grid.barrier_faces(row.geometry)
             value = row[hydchr] if isinstance(hydchr, str) else hydchr
             pairs.extend(crossed)
-            values.extend([float(value)] * len(crossed))
+            values.extend([float(cast(Any, value))] * len(crossed))
         if not pairs:
             logger.warning("mf.hfb.gpkg: no feature in %s cuts a connection", path)
 
@@ -8621,7 +8624,7 @@ def _model_top_surface(context: ModelContext | None, *, verb: str):
     grid = getattr(context, "grid", None)
     ncpl = getattr(grid, "ncpl", None)
     surfaces = _layer_elevations(context) if context is not None else None
-    if ncpl is None or surfaces is None:
+    if ncpl is None or surfaces is None or context is None:
         raise ValueError(
             f"{verb}: surface= is the ET surface ELEVATION, and omitting it writes "
             "MODFLOW's datum (0.0), not the land surface -- which applies the full ET "

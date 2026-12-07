@@ -61,7 +61,7 @@ from shapely.geometry import Point
 import myflopy as mf
 from myflopy.modflow.mf6.canonical import irregular_voronoi_grid
 from myflopy.modflow.mf6.package_tables import lake_bottoms
-from myflopy.modflow.mf6.pest.forward_run import write_named_series_targets
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly, write_named_series_targets
 from myflopy.modflow.mf6.pest.observations import prepare_lake_stage_observations
 from myflopy.modflow.mf6.pest.specs import LakeStageObservationSpec
 
@@ -230,7 +230,7 @@ def _files(label, run):
     raw = model.outputs.lak.stage.get(masked=False)
     for lake, records in DRY[label].items():
         np.testing.assert_array_equal(np.flatnonzero(raw[:, lake] == -1e30), records)
-    observed = pd.read_csv(run.workspace / "lake_stage_targets.csv", float_precision="round_trip")
+    observed = read_csv_exactly(run.workspace / "lake_stage_targets.csv")
     assert len(observed) == NPER
     return raw, observed
 
@@ -348,7 +348,7 @@ def test_the_pest_files_hold_the_bottom_and_1e30_only_for_an_inactive_lake(runs,
         sim_ws=model.workspace)
 
     assert forward.read_text() == base.read_text()
-    written = pd.read_csv(base, float_precision="round_trip")
+    written = read_csv_exactly(base)
     prefix = "" if route == "observation" else "f_"
     for name, lake in NAMES["vertical"].items():
         column = written[prefix + name]

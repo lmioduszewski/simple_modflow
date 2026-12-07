@@ -46,6 +46,7 @@ import pytest
 import myflopy as mf
 from myflopy.modflow.mf6.canonical import canonical_sfr_signals, irregular_voronoi_grid
 from myflopy.modflow.mf6.package_budget import build_sfr_stage_result_table
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly
 
 NPER = 6
 DRY_PERIODS = (1, 2, 3)  # reaches 0-2
@@ -392,7 +393,7 @@ def test_the_files_pest_reads_still_hold_the_raw_stage_at_a_dry_reach(sfr_stage_
         sim_ws=model.workspace)
 
     assert forward.read_text() == base.read_text()
-    written = pd.read_csv(base, float_precision="round_trip")
+    written = read_csv_exactly(base)
     np.testing.assert_array_equal(written["a"], raw[0])
     np.testing.assert_array_equal(written["b"], raw[INACTIVE])
 

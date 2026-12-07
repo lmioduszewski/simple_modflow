@@ -579,7 +579,8 @@ def _bin_history(frame: pd.DataFrame, calendar: PeriodCalendar, *, rule: str, ma
             + _listing(f"{name} ({count})" for name, count in counts.items()) + "."
         )
     frame = frame.loc[inside].copy()
-    ends_ns = ends.asi8
+    # `as_unit`: pandas 3 infers microsecond resolution, so `.asi8` alone is not ns.
+    ends_ns = ends.as_unit("ns").asi8
     stamps = frame["date"].to_numpy(dtype="datetime64[ns]").astype("int64")
     after = np.searchsorted(ends_ns, stamps, side="left")  # first end at or after the reading
     if rule == "nearest_end":

@@ -180,7 +180,7 @@ def test_a_noun_verb_documents_every_parameter_it_names(name, rel, line, fn, sou
     method = _resolve(name, rel)
     if method is None:                                        # pragma: no cover
         pytest.skip(f"{name} is not importable from {rel}")
-    doc = method.__doc__ or ""
+    doc = inspect.cleandoc(method.__doc__ or "")
     named = [a.arg for a in fn.args.kwonlyargs]
     assert "Parameters" in doc, f"{rel}:{line} {name} documents nothing it accepts"
 
@@ -281,7 +281,7 @@ def test_a_noun_verbs_examples_name_paths_that_exist(name, rel, line, fn, source
     method = _resolve(name, rel)
     if method is None:                                        # pragma: no cover
         pytest.skip(f"{name} is not importable from {rel}")
-    doc = method.__doc__ or ""
+    doc = inspect.cleandoc(method.__doc__ or "")
     assert "Examples" in doc, f"{rel}:{line} {name} shows no example calls"
 
     broken = []
@@ -343,7 +343,7 @@ def test_a_spliced_docstring_is_one_well_formed_document(name, rel, line, fn, so
     method = _resolve(name, rel)
     if method is None:                                        # pragma: no cover
         pytest.skip(f"{name} is not importable from {rel}")
-    heads = _sections(method.__doc__ or "")
+    heads = _sections(inspect.cleandoc(method.__doc__ or ""))
 
     repeated = sorted({h for h in heads if heads.count(h) > 1})
     assert not repeated, f"{rel}:{line} {name} has duplicate sections: {repeated}"
@@ -367,7 +367,7 @@ def test_a_noun_shows_examples_of_ITSELF(name, rel, line, fn, source):
     method = _resolve(name, rel)
     if method is None:                                        # pragma: no cover
         pytest.skip(f"{name} is not importable from {rel}")
-    doc = method.__doc__ or ""
+    doc = inspect.cleandoc(method.__doc__ or "")
     assert "Examples" in _sections(doc), f"{rel}:{line} {name} shows no examples"
 
     examples = [ln.strip() for ln in doc.splitlines() if ln.strip().startswith(">>> ")]

@@ -56,7 +56,7 @@ from flopy.utils import CellBudgetFile
 import myflopy as mf
 from myflopy.modflow.mf6.canonical import irregular_voronoi_grid
 from myflopy.modflow.mf6.period_end import END_RTOL, period_end_rows, period_lengths
-from myflopy.modflow.mf6.pest.forward_run import write_named_series_targets
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly, write_named_series_targets
 
 NPER, NSTP, PERLEN = 3, 3, 10.0
 HOURLY_NPER = 6
@@ -148,7 +148,7 @@ def runs(tmp_path_factory):
 def _raw(model, csv: str) -> pd.DataFrame:
     """An observation file as MF6 wrote it -- one row per time step -- read to the last digit."""
 
-    return pd.read_csv(Path(model.workspace) / csv, float_precision="round_trip")
+    return read_csv_exactly(Path(model.workspace) / csv)
 
 
 def _at_period_ends(raw: pd.DataFrame, perlen: float = PERLEN, nper: int = NPER) -> pd.DataFrame:
