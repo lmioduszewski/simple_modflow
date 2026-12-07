@@ -24,6 +24,7 @@ every walker that finds a stack's files (the bundler, the build-time anchor,
 from __future__ import annotations
 
 import json
+import pathlib
 import shutil
 import warnings
 
@@ -320,7 +321,7 @@ def test_every_file_an_excavation_reads_is_found_by_the_walkers(tmp_path, gis):
                      crs=2927).to_file(contours)
     bed = mf.Contours(contours, z="z", region_vector=gis.site, out=tmp_path / "bed.tif")
     spec = mf.disv(_stack().excavate(bed, gis.site, layer="ponds", name="pond"))
-    found = {path.split("/")[-1] for path in source_paths(spec.inputs)}
+    found = {pathlib.Path(path).name for path in source_paths(spec.inputs)}
     assert {"site.gpkg", "bed_contours.gpkg"} <= found and "bed.tif" not in found
 
 
@@ -345,7 +346,7 @@ def test_a_bundled_excavated_project_rebuilds_with_every_source_deleted(tmp_path
     assert (before["idomain"][0] == 0).any(), "the premise: the pond is dug"
 
     report = project.save(bundle_sources=True)
-    carried = {str(source).split("/")[-1] for source, _ in report.bundled}
+    carried = {pathlib.Path(source).name for source, _ in report.bundled}
     assert {"site.gpkg", "bowl.tif", "dom.gpkg"} <= carried, sorted(carried)
 
     shutil.rmtree(gis.root)

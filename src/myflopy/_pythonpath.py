@@ -38,9 +38,20 @@ def absolute_pythonpath(value: str, start: str) -> str:
     """
 
     return os.pathsep.join(
-        entry if os.path.isabs(entry) else os.path.abspath(os.path.join(start, entry))
+        entry if _absolute(entry) else os.path.abspath(os.path.join(start, entry))
         for entry in value.split(os.pathsep)
     )
+
+
+def _absolute(entry: str) -> bool:
+    """Whether ``entry`` names one directory wherever a process starts.
+
+    On Windows a rooted entry with no drive (``/opt/lib``) is read against the
+    CURRENT drive, so it is relative to the start directory's drive; Python 3.13+'s
+    ``os.path.isabs`` says so, 3.12's says it is absolute (ledger 616).
+    """
+
+    return os.path.isabs(entry) and (os.name != "nt" or bool(os.path.splitdrive(entry)[0]))
 
 
 def make_pythonpath_absolute(start: str | None = None) -> str | None:
@@ -101,7 +112,7 @@ def pythonpath_for_children() -> str | None:
         return rewritten
     on_path = {os.path.normcase(os.path.abspath(entry or os.curdir)) for entry in sys.path}
     for entry, absolute in zip(value.split(os.pathsep), rewritten.split(os.pathsep), strict=True):
-        if os.path.isabs(entry) or os.path.normcase(absolute) in on_path:
+        if _absolute(entry) or os.path.normcase(absolute) in on_path:
             continue
         raise RuntimeError(
             f"PYTHONPATH entry {entry!r} is relative, and read against this process's "

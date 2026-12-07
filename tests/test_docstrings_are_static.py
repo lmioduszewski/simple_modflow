@@ -86,7 +86,7 @@ def test_a_static_reader_sees_the_whole_docstring(module_name, cls_name, verb):
     """
 
     cls = getattr(importlib.import_module(module_name), cls_name)
-    tree = ast.parse(pathlib.Path(inspect.getsourcefile(cls)).read_text())
+    tree = ast.parse(pathlib.Path(inspect.getsourcefile(cls)).read_text(encoding="utf-8"))
     literal = None
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == cls_name:
@@ -135,7 +135,7 @@ def test_every_generated_region_is_fenced_on_both_sides(module_name, cls_name, v
     from myflopy.plot import _FENCE_CLOSE, _FENCE_OPEN_PREFIX
 
     cls = getattr(importlib.import_module(module_name), cls_name)
-    tree = ast.parse(pathlib.Path(inspect.getsourcefile(cls)).read_text())
+    tree = ast.parse(pathlib.Path(inspect.getsourcefile(cls)).read_text(encoding="utf-8"))
     doc = None
     for node in ast.walk(tree):
         if isinstance(node, ast.ClassDef) and node.name == cls_name:
@@ -316,7 +316,7 @@ def test_the_shadow_ledger_is_committed():
     import derive_docstrings
 
     assert SHADOWS.exists(), "run `python scripts/derive_docstrings.py`"
-    committed = json.loads(SHADOWS.read_text())
+    committed = json.loads(SHADOWS.read_text(encoding="utf-8"))
     assert committed == derive_docstrings.shadow_ledger(), (
         "the shadow ledger has drifted. Run "
         "`python scripts/derive_docstrings.py` and READ the diff: every new "

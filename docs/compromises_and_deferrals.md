@@ -23080,3 +23080,29 @@ same day, which is the useful part of the result.
       with NO `myflopy_context` an empty `ModelContext` (it raised `TypeError` from
       `dataclasses.replace(None)`), matching ledger 284's "a model declared with no context
       at all" for the areal builders.
+      **Second pass, the rest of the matrix (3.10-3.14, Linux and Windows).** pandas 3.1
+      parses round-trip by default and deprecates `float_precision=` (a `Pandas4Warning`):
+      ONE switch per module, `_round_trip_options()` (`forward_run` and the observation
+      `_shared`, restated there because observations sit below `pest`), and the tests read
+      through `read_csv_exactly`. pandas 3's copy-on-write makes `to_numpy()` a READ-ONLY
+      view, so `_split_top_botm` copies -- a `LayerBuildResult`'s `top`/`botm` are edited in
+      place by callers. `EVTBuilder.__post_init__` names its base: zero-argument `super()`
+      in a `slots=True` dataclass fails before 3.14. On Python 3.10 rasterio stops at
+      1.4.3, whose `window_transform` multiplies an `Affine` by a tuple, which affine 3
+      deprecates: the two windowed samplers compose `transform * Affine.translation(...)`
+      themselves. A features layer holding ONE coordinate, and `points_to_latlon` given one
+      point, reproject it doubled and drop the copy, because pyproj tries a length-1 array as a point (`float()` of an
+      array, NumPy's deprecation). **Windows:** every script and test reading the ledger
+      or a source file says `encoding="utf-8"` (cp1252 garbled `ft³`); the bundler's
+      report records POSIX paths. **Judgment call:** an in-memory source spec's `path` stays
+      a `pathlib.Path` -- native separators -- and what is SAVED was already POSIX
+      (`sources._path_text`), so the tests compare `.as_posix()`/`.name` rather than the
+      library changing what a `Path` is. A drive-less rooted `PYTHONPATH` entry (`/opt/lib`)
+      counts as RELATIVE on Windows on every Python (3.13 changed `isabs`; Python reads it
+      against the current drive), and the tests use a path absolute on the platform. The
+      IMPLICIT-probe fake MF6 is a Python script behind a `.cmd` on Windows. FloPy 3.12's
+      LAK takes `implicit` itself, so a bare FloPy load keeps IMPLICIT there; MF6 6.8.2
+      prints `(.000...)`. **Open:** `test_a_max_area_the_domain_holds_keeps_its_sizing_ring`
+      builds 2,867 cells on Windows (CI and a desktop alike) against the pinned 2,851;
+      whether the seeds or Triangle's Windows build differ is not yet measured, so the pin
+      is left as it is.

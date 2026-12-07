@@ -64,11 +64,12 @@ def test_the_rewrite_keeps_absolute_and_order_and_reads_empty_as_the_start(monke
     spec = spec_from_file_location("_absolute_pythonpath", REPRODUCERS / "_absolute_pythonpath.py")
     module = module_from_spec(spec)
     spec.loader.exec_module(module)
-    value = os.pathsep.join(["src", "/abs/lib", "", "../other"])
+    absolute = os.path.abspath(os.path.join(os.sep, "abs", "lib"))  # a drive on Windows
+    value = os.pathsep.join(["src", absolute, "", "../other"])
     monkeypatch.setenv("PYTHONPATH", value)
     rewritten = module.make_pythonpath_absolute(str(tmp_path))
     assert rewritten.split(os.pathsep) == [
-        str(tmp_path / "src"), "/abs/lib", str(tmp_path), str(tmp_path.parent / "other")]
+        str(tmp_path / "src"), absolute, str(tmp_path), str(tmp_path.parent / "other")]
     assert os.environ["PYTHONPATH"] == rewritten
     monkeypatch.delenv("PYTHONPATH")
     assert module.make_pythonpath_absolute(str(tmp_path)) is None

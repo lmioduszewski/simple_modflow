@@ -54,9 +54,12 @@ def test_a_relative_entry_is_resolved_as_python_resolves_it(tmp_path):
 
     start = tmp_path / "start"
     (start / "src").mkdir(parents=True)
-    value = os.pathsep.join(["src", "/opt/abs", "", "../up"])
+    # An ABSOLUTE entry on this platform: on Windows "/opt/abs" has no drive, and
+    # Python reads it against the current drive (ledger 616).
+    absolute = os.path.abspath(os.path.join(os.sep, "opt", "abs"))
+    value = os.pathsep.join(["src", absolute, "", "../up"])
     assert _absolute_pythonpath(value, str(start)).split(os.pathsep) == [
-        str(start / "src"), "/opt/abs", str(start), str(tmp_path / "up")]
+        str(start / "src"), absolute, str(start), str(tmp_path / "up")]
 
     shown = subprocess.run(
         [sys.executable, "-c", "import sys; print('\\n'.join(sys.path))"],
@@ -64,5 +67,5 @@ def test_a_relative_entry_is_resolved_as_python_resolves_it(tmp_path):
         env={**os.environ, "PYTHONPATH": value},
     )
     resolved = shown.stdout.splitlines()
-    for entry in (str(start / "src"), "/opt/abs", str(tmp_path / "up")):
+    for entry in (str(start / "src"), absolute, str(tmp_path / "up")):
         assert entry in resolved, (entry, resolved[:6])
