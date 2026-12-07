@@ -8,6 +8,7 @@ from pathlib import Path
 import geopandas as gpd
 import numpy as np
 import rasterio
+from affine import Affine
 from rasterio.errors import WindowError
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
@@ -122,10 +123,15 @@ def _area_weighted_sample(
             for i, geom in enumerate(geoms)
             if geom is not None and not geom.is_empty
         )
+        # The window's own transform, composed here rather than by
+        # ``src.window_transform``: rasterio 1.4.3 (the last for Python 3.10) builds it
+        # as ``transform * (col, row)``, which affine 3 deprecates -- a warning on every
+        # windowed sample (ledger 616). Affine-by-Affine is the same matrix either way.
+        window_transform = src.transform * Affine.translation(win.col_off, win.row_off)
         labels_arr = rasterize(
             shapes,
             out_shape=pixels.shape,
-            transform=src.window_transform(win),
+            transform=window_transform,
             fill=0,
             dtype="int32",
         )

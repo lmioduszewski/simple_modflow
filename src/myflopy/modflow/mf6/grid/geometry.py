@@ -393,7 +393,14 @@ def points_to_latlon(vor, x, y):
             "with VoronoiGridPlus(..., crs='EPSG:XXXX') so model coordinates can "
             "be reprojected to lat/lon."
         )
-    points = gpd.GeoSeries(gpd.points_from_xy(x, y), crs=crs).to_crs(vor.crs_latlon)
+    points = gpd.GeoSeries(gpd.points_from_xy(x, y), crs=crs)
+    if len(points) == 1:
+        # ONE point: geopandas hands pyproj length-1 arrays, which pyproj first tries
+        # as a scalar -- ``float()`` of an array, NumPy's DeprecationWarning, on every
+        # single-location map (ledger 616). Twice over takes the array path; one is kept.
+        points = pd.concat([points, points]).to_crs(vor.crs_latlon).iloc[:1]
+    else:
+        points = points.to_crs(vor.crs_latlon)
     return points.x.to_numpy(), points.y.to_numpy()
 
 
