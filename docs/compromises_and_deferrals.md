@@ -33,10 +33,11 @@
 
 <!-- generated index: python scripts/derive_ledger_index.py -->
 
-<!-- 615 entries (620 rows; a resolved entry is listed twice). Search this file for `N. **` to open entry N. -->
+<!-- 616 entries (621 rows; a resolved entry is listed twice). Search this file for `N. **` to open entry N. -->
 
 | # | Entry | Date |
 | --: | --- | --- |
+| 616 | The fast lane runs without the optional `pest` extra and kaleido; what needs them skips | 2026-12-07 |
 | 615 | A grid RECIPE in the library is never replaced by a run's mesh | 2026-10-16 |
 | 614 | A `grid_ref` to a RECIPE is not compared with a mesh | 2026-10-16 |
 | 613 | A run's own packages, simulation and mesh go into a project's library: `run.to_library(project)`, checked f... | 2026-10-16 |
@@ -23060,3 +23061,22 @@ same day, which is the useful part of the result.
       `{}` and `_declared_spec` put no library slot back as `mf.ref` -- its lazy refs
       came back INLINE, resolved, and its declared `grid_ref` key was not seen. Both now
       read the spec the manifest was written from (`_summary_block`, `_recipe_spec`).
+
+616. **The fast lane runs without the optional `pest` extra and kaleido; what needs them skips (2026-12-07).**
+      The fast CI installs `.[dev]` only, so a top-level `import pyemu` in
+      `test_uzf_parameters.py`/`test_transport_parameters.py` broke COLLECTION, and pytest
+      stopped before running anything -- which hid three more fast-lane failures.
+      **Chosen:** import pyemu inside the two slow tests that use it (`importorskip`);
+      their files' other tests need nothing and keep running. The 20 residual-map tests in
+      `test_mf6_pest.py` skip without pyemu (`needs_pyemu`): `scoring.constraint_sides`
+      reads PEST constraint tags through it, so they are tested only where the extra is
+      installed (the weekly slow lane). The map-save test stands a module in for kaleido,
+      since its `write_image` is already stubbed and only `save`'s presence check needs it.
+      **Not chosen:** adding `pest`/kaleido to the fast lane's install (heavier CI, and the
+      extra stays optional for users). **Found on the way:** `hydrographs._bin_history`
+      read `ends.asi8` as nanoseconds; pandas 3 infers microsecond resolution, so every
+      reading fell past the last period end (`IndexError`) -- `as_unit("ns")` now.
+      **Judgment call in the scoped-mypy pass:** `_lazy_resolution_context` hands a model
+      with NO `myflopy_context` an empty `ModelContext` (it raised `TypeError` from
+      `dataclasses.replace(None)`), matching ledger 284's "a model declared with no context
+      at all" for the areal builders.
