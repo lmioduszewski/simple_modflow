@@ -43,7 +43,7 @@ import pytest
 
 import myflopy as mf
 from myflopy.modflow.mf6.canonical import irregular_voronoi_grid
-from myflopy.modflow.mf6.pest.forward_run import write_named_series_targets
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly, write_named_series_targets
 from myflopy.modflow.mf6.pest.observations import prepare_lake_stage_observations
 from myflopy.modflow.mf6.pest.specs import LakeStageObservationSpec
 
@@ -185,7 +185,7 @@ def _csv(model, name):
     pandas' default parser reads some values one unit in the last place off.
     """
 
-    return pd.read_csv(f"{model.workspace}/{name}", float_precision="round_trip")
+    return read_csv_exactly(f"{model.workspace}/{name}")
 
 
 # -- what a correct declaration reads ------------------------------------------
@@ -338,7 +338,7 @@ def test_a_stale_copy_beside_the_declared_file_is_not_read(declared, tmp_path):
 
     copy = tmp_path / "ws"
     shutil.copytree(declared.workspace, copy)
-    live = pd.read_csv(copy / "lake_stage_targets.csv", float_precision="round_trip")
+    live = read_csv_exactly(copy / "lake_stage_targets.csv")
     live.assign(DRYING=live["DRYING"] - 20.0, HELD=live["HELD"] - 20.0).loc[
         :, ["time", "DRYING", "HELD"]].to_csv(copy / "archive_lake.csv", index=False)
     reloaded = mf.load_mf6_run(copy, verbosity_level=0)
@@ -351,7 +351,7 @@ def test_a_stale_copy_beside_the_declared_file_is_not_read(declared, tmp_path):
         [{"kind": "lake_stage", "locations_file": copy / "loc.csv",
           "output_csv": copy / "fw.csv"}],
         sim_ws=copy)
-    written = pd.read_csv(copy / "fw.csv", float_precision="round_trip")
+    written = read_csv_exactly(copy / "fw.csv")
     np.testing.assert_array_equal(written["held"], 118.0)
 
 
@@ -487,7 +487,7 @@ def test_the_targets_package_reaches_attach_and_the_pest_forward_run(two, tmp_pa
         sim_ws=two.workspace)
     assert forward.read_text() == (tmp_path / config["output_csv"]).read_text()
     np.testing.assert_array_equal(
-        pd.read_csv(forward, float_precision="round_trip")["pond"], _csv(two, "b.csv")["POND"])
+        read_csv_exactly(forward)["pond"], _csv(two, "b.csv")["POND"])
 
     fresh = mf.load_mf6_run(two.workspace, verbosity_level=0)
     attached = mf.LakeStageTargets(locations={"other": 0}, package="lak_b").attach_flopy_obs(
@@ -608,8 +608,8 @@ def test_the_pest_forward_run_reads_the_package_the_targets_name(two, tmp_path):
     for name, base in tables.items():
         assert (template / name).read_text() == base, name
     np.testing.assert_array_equal(
-        pd.read_csv(template / "lak_stage_simulated_lake_stage.csv", float_precision="round_trip")["pond"],
+        read_csv_exactly(template / "lak_stage_simulated_lake_stage.csv")["pond"],
         _csv(two, "b.csv")["POND"])
     np.testing.assert_array_equal(
-        pd.read_csv(template / "drn_flow_simulated_drn_flow.csv", float_precision="round_trip")["s"],
+        read_csv_exactly(template / "drn_flow_simulated_drn_flow.csv")["s"],
         _csv(two, "db.csv")["S_C20"])

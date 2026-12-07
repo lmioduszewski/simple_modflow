@@ -136,7 +136,10 @@ class EVTBuilder(_ArealBuilder):
     def __post_init__(self) -> None:
         """Validate the base contract, plus that a ``CellSurfaceOffset`` surface is numeric."""
 
-        super().__post_init__()
+        # Named, not zero-argument: ``slots=True`` makes the dataclass a NEW class, so
+        # the ``__class__`` cell a bare ``super()`` reads still names the original one
+        # and raises ``TypeError`` before Python 3.14 (ledger 616).
+        _ArealBuilder.__post_init__(self)
         surface = self.surface
         if isinstance(surface, CellSurfaceOffset) and (
             isinstance(surface.offset, str) or isinstance(surface.minimum, str)

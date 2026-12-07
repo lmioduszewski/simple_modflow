@@ -22,6 +22,7 @@ A second run carries ``riv`` beside a RIV package ``quiet`` declared WITHOUT
 
 from __future__ import annotations
 
+import importlib.util
 import subprocess
 import sys
 import warnings
@@ -391,6 +392,14 @@ def test_model_targets_riv_flow_binds_the_bound_helper(rivers):
     del rivers.targets["riv_flow"]
 
 
+# The PEST build runs pyEMU's PstFrom, which ships in the optional `pest` extra the
+# fast-lane CI does not install (the same marker as test_mf6_pest.py's).
+needs_pyemu = pytest.mark.skipif(
+    importlib.util.find_spec("pyemu") is None, reason="needs pyemu (the `pest` extra)"
+)
+
+
+@needs_pyemu
 def test_the_pest_build_hands_pest_the_zone_and_every_realization_rewrites_it(rivers, tmp_path):
     """``cal.observe`` wraps a ``RivFlowTargets`` in its spec (removing it from
     ``_TARGET_SPEC_TYPES`` fails here by name); the build's base table and a forward run

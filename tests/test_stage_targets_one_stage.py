@@ -45,7 +45,7 @@ import myflopy as mf
 from myflopy.modflow.mf6.canonical import irregular_voronoi_grid
 from myflopy.modflow.mf6.observations._shared import _aggregate_named_series
 from myflopy.modflow.mf6.package_registry import FieldSpec, agg_for_kind
-from myflopy.modflow.mf6.pest.forward_run import write_named_series_targets
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly, write_named_series_targets
 from myflopy.modflow.mf6.pest.observations import (
     prepare_lake_stage_observations,
     prepare_sfr_stage_observations,
@@ -403,7 +403,7 @@ def test_the_two_sfr_routes_agree_at_each_period_end(sfr_run):
     observed = mf.SfrStageTargets(locations={"up": 0, "down": 3}).simulated_series(sfr_run)
     from_file = mf.SfrStageTargets(locations={"a": 0, "b": 3}).simulated_series(sfr_run)
 
-    raw = pd.read_csv(sfr_run.workspace / "sfr_stage_targets.csv", float_precision="round_trip")
+    raw = read_csv_exactly(sfr_run.workspace / "sfr_stage_targets.csv")
     assert len(raw) == SFR_NPER * SFR_NSTP  # what MF6 wrote: every step
     assert list(observed["time"]) == list(from_file["time"]) == list(range(SFR_NPER))
     np.testing.assert_array_equal(observed["up"], raw["UP"].iloc[SFR_NSTP - 1::SFR_NSTP])

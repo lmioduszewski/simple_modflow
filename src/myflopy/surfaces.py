@@ -2980,7 +2980,10 @@ class LayerSurfaces:
         """Split a sampled centroid frame into ``(top, botm)`` arrays."""
 
         columns = [c for c in gdf.columns if c != "geometry"]
-        elevations = gdf[columns].to_numpy().T  # (n_surfaces, n_cells)
+        # ``copy=True``: under pandas 3's copy-on-write ``to_numpy()`` hands back a
+        # READ-ONLY view, and these arrays become a ``LayerBuildResult``'s own
+        # ``top``/``botm``, which callers edit in place (ledger 616).
+        elevations = gdf[columns].to_numpy(copy=True).T  # (n_surfaces, n_cells)
         return elevations[0], elevations[1:]
 
     @staticmethod

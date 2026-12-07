@@ -51,6 +51,7 @@ import pytest
 
 import myflopy as mf
 from myflopy.modflow.mf6 import canonical_rehearsal as rehearsal
+from myflopy.modflow.mf6.pest.forward_run import read_csv_exactly
 from tests.test_examples_run import execute_notebook
 
 NOTEBOOK = "canonical_08_recalibration_rehearsal"
@@ -202,7 +203,7 @@ def truth_heads(case):
 def test_average_year_readings_bin_to_exactly_the_truth(case, truth_heads):
     path = rehearsal.synthetic_hydrographs(case, seed=7)
     # round_trip: pandas' default parser reads some 17-digit numbers one ulp off.
-    readings = pd.read_csv(path, parse_dates=["date"], float_precision="round_trip").set_index("date")
+    readings = read_csv_exactly(path, parse_dates=["date"]).set_index("date")
     months = case.year.months_of(-1)
     for name in readings.columns:
         column = readings[name].dropna()

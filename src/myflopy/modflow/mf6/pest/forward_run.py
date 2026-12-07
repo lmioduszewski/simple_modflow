@@ -95,7 +95,29 @@ def read_csv_exactly(path, **options):
         The table, its floating-point columns parsed exactly.
     """
 
-    return pd.read_csv(path, float_precision="round_trip", **options)
+    if "float_precision" in options:
+        raise TypeError(
+            "read_csv_exactly() chooses the float parser itself; do not pass float_precision"
+        )
+    return pd.read_csv(path, **_round_trip_options(), **options)
+
+
+def _round_trip_options():
+    """``pandas.read_csv`` keywords that parse every float exactly (ledger 616).
+
+    pandas 3.1 parses round-trip by default and deprecates ``float_precision=``
+    (a ``Pandas4Warning``); earlier versions, 3.0 included, need it asked for.
+
+    Returns
+    -------
+    dict
+        ``{}`` on pandas 3.1 or later, else ``{"float_precision": "round_trip"}``.
+    """
+
+    major, minor = (int(part) for part in pd.__version__.split(".")[:2])
+    if (major, minor) >= (3, 1):
+        return {}
+    return {"float_precision": "round_trip"}
 
 
 def apply_pilotpoints_to_array(array_files, manifest="pilot_point_sets.json"):

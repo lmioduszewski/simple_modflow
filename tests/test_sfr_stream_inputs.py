@@ -300,13 +300,13 @@ UNRUNNABLE = {
         {"diversions": (mf.StreamDiversion("source", "canal", amount=0.25),)},
         r"SFR diversion from reach 3 \(stream 'source'\) to reach 5 \(stream 'canal'\): MF6 diverts only "
         r"from a reach that has a downstream reach of its own .* source_location above",
-        r"Upstream fractions for reach +4 is not equal to one \(0\.0",
+        r"Upstream fractions for reach +4 is not equal to one \(0?\.0",
     ),
     "into a reach another reach flows into": (
         {"diversions": (mf.StreamDiversion("source", "canal", amount=0.25, source_location=_MID, receiver_location="downstream"),)},
         r"SFR reach 5 \(stream 'canal'\) receives a diversion from reach 2 \(stream 'source'\) and is also "
         r"the only reach that reach 4 \(stream 'canal'\) flows into: .* receiver_location='upstream'",
-        r"Upstream fractions for reach +5 is not equal to one \(0\.0",
+        r"Upstream fractions for reach +5 is not equal to one \(0?\.0",
     ),
     "a StreamConnection above the last reach": (
         {"connections": (
